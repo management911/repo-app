@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "148642508426",
+    "project_id": "rrebo-7d2ec",
+    "storage_bucket": "rrebo-7d2ec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:148642508426:android:e2ced380447283c0c1c773",
+        "android_client_info": {
+          "package_name": "com.aistudio.repo2apk.qmxrvk"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVfoQt8deD-W4-roj-XuwqA0mjuNd6j_k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
