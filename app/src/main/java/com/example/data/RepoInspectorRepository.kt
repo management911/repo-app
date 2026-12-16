@@ -240,11 +240,10 @@ class RepoInspectorRepository(
         } catch (e: Exception) {
             Log.e(
                 REPO_TAG,
-                "AI Android port generation failed (cause=${e.cause?.javaClass?.simpleName}: ${e.cause?.message})",
+                "AI Android port generation failed (${e.javaClass.simpleName}: ${e.message} | cause=${e.cause?.javaClass?.simpleName}: ${e.cause?.message})",
                 e
             )
-            val detail = e.cause?.localizedMessage ?: e.localizedMessage
-            Result.failure(IllegalStateException(detail ?: "تعذر توليد التطبيق المماثل لأندرويد."))
+            Result.failure(IllegalStateException(formatAiError(e, "تعذر توليد التطبيق المماثل لأندرويد.")))
         }
     }
 
@@ -275,11 +274,31 @@ class RepoInspectorRepository(
         } catch (e: Exception) {
             Log.e(
                 REPO_TAG,
-                "Direct code AI port failed (cause=${e.cause?.javaClass?.simpleName}: ${e.cause?.message})",
+                "Direct code AI port failed (${e.javaClass.simpleName}: ${e.message} | cause=${e.cause?.javaClass?.simpleName}: ${e.cause?.message})",
                 e
             )
-            val detail = e.cause?.localizedMessage ?: e.localizedMessage
-            Result.failure(IllegalStateException(detail ?: "تعذر تحليل الكود وتوليد تطبيق أندرويد مماثل."))
+            Result.failure(IllegalStateException(formatAiError(e, "تعذر تحليل الكود وتوليد تطبيق أندرويد مماثل.")))
+        }
+    }
+
+    private fun formatAiError(e: Exception, fallbackAr: String): String {
+        val outer = e.localizedMessage?.trim().orEmpty()
+        val inner = e.cause?.localizedMessage?.trim().orEmpty()
+        val combined = buildString {
+            if (outer.isNotEmpty()) append(outer)
+            if (inner.isNotEmpty() && !outer.contains(inner, ignoreCase = true)) {
+                if (isNotEmpty()) append(" — ")
+                append(inner)
+            }
+        }.ifBlank { fallbackAr }
+
+        val lower = combined.lowercase()
+        val isPermissionIssue = "permission" in lower || "denied" in lower ||
+            "403" in lower || "app check" in lower || "attestation" in lower
+        return if (isPermissionIssue) {
+            "$combined\n[${com.example.appCheckDiagnosticStatus}]"
+        } else {
+            combined
         }
     }
 

@@ -15,11 +15,19 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
+@Volatile
+var appCheckDiagnosticStatus: String = "Not initialized"
+    private set
+
 fun configureAppCheck(context: Context, intent: Intent?) {
     try {
         if (FirebaseApp.getApps(context).isEmpty()) {
             FirebaseApp.initializeApp(context)
         }
+        val activeProjectId = runCatching { FirebaseApp.getInstance().options.projectId }
+            .getOrNull()
+            .orEmpty()
+            .ifBlank { "unknown" }
 
         if (BuildConfig.DEBUG) {
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
@@ -34,8 +42,10 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     .putString(DEBUG_SECRET_KEY, debugToken)
                     .commit()
                 Log.d(TAG, "App Check debug secret configured successfully.")
+                appCheckDiagnosticStatus = "project=$activeProjectId | Debug | DebugToken=OK"
             } else {
                 Log.w(TAG, "No debug token found in Intent extra.")
+                appCheckDiagnosticStatus = "project=$activeProjectId | Debug | DebugToken=MISSING"
             }
 
             FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
@@ -54,15 +64,19 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
                         RecaptchaAppCheckProviderFactory.getInstance(siteKey)
                     )
+                    appCheckDiagnosticStatus = "project=$activeProjectId | Release | reCAPTCHA=OK"
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
                 } else {
+                    appCheckDiagnosticStatus = "project=$activeProjectId | Release | reCAPTCHA=BLANK"
                     Log.e(TAG, "recaptcha_site_key resource string is blank.")
                 }
             } else {
+                appCheckDiagnosticStatus = "project=$activeProjectId | Release | reCAPTCHA=MISSING"
                 Log.e(TAG, "recaptcha_site_key string resource not found in package.")
             }
         }
     } catch (e: Exception) {
+        appCheckDiagnosticStatus = "InitError: ${e.javaClass.simpleName}: ${e.localizedMessage}"
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
 }
