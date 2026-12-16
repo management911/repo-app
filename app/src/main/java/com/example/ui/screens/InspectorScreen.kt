@@ -74,14 +74,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.R
 import com.example.data.InspectionStep
 import com.example.domain.GeneratedAndroidPort
@@ -557,17 +556,11 @@ private fun HeroBannerCard() {
                 .fillMaxWidth()
                 .height(176.dp)
         ) {
-            val context = LocalContext.current
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(R.drawable.img_forge_hero_1797384252445)
-                    .crossfade(true)
-                    .build(),
+            Image(
+                painter = painterResource(id = R.drawable.img_forge_hero_1797384252445),
                 contentDescription = stringResource(R.string.cd_hero_art),
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier = Modifier.fillMaxSize()
             )
             Box(
                 modifier = Modifier

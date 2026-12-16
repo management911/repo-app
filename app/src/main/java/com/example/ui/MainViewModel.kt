@@ -10,13 +10,10 @@ import com.example.domain.ConvertVerdict
 import com.example.domain.GeneratedAndroidPort
 import com.example.domain.RepoInspectionReport
 import com.example.domain.SampleRepoSuggestion
-import com.google.firebase.firestore.FirebaseFirestoreException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -93,9 +90,6 @@ class MainViewModel(
     private val _historyFilter = MutableStateFlow<ConvertVerdict?>(null)
     val historyFilter: StateFlow<ConvertVerdict?> = _historyFilter.asStateFlow()
 
-    private val _cloudSyncError = MutableStateFlow<String?>(null)
-    val cloudSyncError: StateFlow<String?> = _cloudSyncError.asStateFlow()
-
     val isDarkTheme: StateFlow<Boolean> = repository.isDarkTheme
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
@@ -106,41 +100,17 @@ class MainViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
     val allHistory: StateFlow<List<RepoInspectionReport>> = repository.inspectedHistory
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            _cloudSyncError.value = firestoreError?.localizedMessage
-                ?: error.localizedMessage
-                ?: "تعذر مزامنة سجل الفحوصات من السحابة."
-            emit(emptyList())
-        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val filteredHistory: StateFlow<List<RepoInspectionReport>> = combine(
-        allHistory,
+        repository.inspectedHistory,
         _historyFilter
     ) { items, filter ->
         if (filter == null) items else items.filter { it.verdict == filter }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val buildJobs: StateFlow<List<CloudBuildJob>> = repository.buildJobs
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            _cloudSyncError.value = firestoreError?.localizedMessage
-                ?: error.localizedMessage
-                ?: "تعذر مزامنة عمليات البناء من السحابة."
-            emit(emptyList())
-        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    fun clearCloudSyncError() {
-        _cloudSyncError.value = null
-    }
 
     init {
         viewModelScope.launch {
@@ -337,11 +307,8 @@ class MainViewModel(
     }
 
     fun deleteBuildJob(id: Long) {
-        val targetJob = buildJobs.value.firstOrNull { it.id == id }
         viewModelScope.launch {
-            repository.deleteBuildJob(id, targetJob).onFailure { error ->
-                _cloudSyncError.value = error.localizedMessage ?: "تعذر حذف عملية البناء من السحابة."
-            }
+            repository.deleteBuildJob(id)
         }
     }
 
@@ -351,17 +318,13 @@ class MainViewModel(
 
     fun deleteHistoryItem(fullName: String) {
         viewModelScope.launch {
-            repository.deleteHistoryItem(fullName).onFailure { error ->
-                _cloudSyncError.value = error.localizedMessage ?: "تعذر حذف العنصر من السحابة."
-            }
+            repository.deleteHistoryItem(fullName)
         }
     }
 
     fun clearHistory(onDone: () -> Unit) {
         viewModelScope.launch {
-            repository.clearHistory().onFailure { error ->
-                _cloudSyncError.value = error.localizedMessage ?: "تعذر مسح السجل السحابي."
-            }
+            repository.clearHistory()
             onDone()
         }
     }

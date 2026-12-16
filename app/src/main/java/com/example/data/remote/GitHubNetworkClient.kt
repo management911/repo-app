@@ -16,18 +16,14 @@ object GitHubNetworkClient {
     private const val GITHUB_API_BASE_URL = "https://api.github.com/"
     private const val MAX_RAW_BYTES = 24_000
 
-    val moshi: Moshi by lazy {
-        Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-    }
+    val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
 
-    private val rawClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .build()
-    }
+    private val rawClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .build()
 
     fun createApiService(tokenProvider: () -> String?): GitHubApiService {
         val client = OkHttpClient.Builder()
