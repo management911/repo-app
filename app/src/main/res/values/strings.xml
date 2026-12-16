@@ -118,6 +118,22 @@
     <string name="direct_code_file_loaded_toast">تمت قراءة الملف بنجاح</string>
     <string name="direct_code_file_error_toast">تعذر قراءة الملف كنص برمجي (تأكد أنه ملف نصي وليس ثنائياً)</string>
 
+    <!-- Firebase Auth & Google Sign-In -->
+    <string name="auth_welcome_title">مرحباً بك في Repo2APK</string>
+    <string name="auth_welcome_subtitle">سجّل الدخول بحساب Google لمزامنة سجل الفحوصات وعمليات بناء APK السحابية بأمان عبر Firebase.</string>
+    <string name="auth_benefit_sync">مزامنة فورية لسجل المستودعات وعمليات البناء عبر أجهزتك</string>
+    <string name="auth_benefit_ai">تحليل الأكواد وتوليد تطبيقات أندرويد مماثلة بالذكاء الاصطناعي</string>
+    <string name="auth_benefit_security">حماية كاملة لبياناتك عبر مصادقة Google وقواعد Firebase الآمنة</string>
+    <string name="auth_google_sign_in">المتابعة بحساب Google</string>
+    <string name="auth_signing_in">جاري تسجيل الدخول…</string>
+
+    <!-- Settings Google Account & Cloud Sync -->
+    <string name="settings_google_account_title">حساب Google والمزامنة السحابية</string>
+    <string name="settings_signed_in_as">مسجّل الدخول بحساب: %1$s</string>
+    <string name="cloud_sync_active_badge">المزامنة السحابية عبر Firebase Firestore مفعّلة</string>
+    <string name="action_sign_out">تسجيل الخروج</string>
+    <string name="signed_out_toast">تم تسجيل الخروج بنجاح</string>
+
     <!-- Accessibility -->
     <string name="cd_hero_art">رسم توضيحي لتحويل الكود إلى حزمة أندرويد</string>
     <string name="cd_empty_art">رسم توضيحي لسجل فارغ</string>

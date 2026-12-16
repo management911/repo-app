@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helper: InspectedRepoRecord
+    function isValidInspectedRepo(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 200 &&
+             data.owner is string && data.owner.size() >= 1 && data.owner.size() <= 100 &&
+             data.repoName is string && data.repoName.size() >= 1 && data.repoName.size() <= 120 &&
+             (!('ownerAvatarUrl' in data) || data.ownerAvatarUrl == null || (data.ownerAvatarUrl is string && data.ownerAvatarUrl.size() <= 500)) &&
+             data.htmlUrl is string && data.htmlUrl.size() >= 1 && data.htmlUrl.size() <= 500 &&
+             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 2000)) &&
+             data.defaultBranch is string && data.defaultBranch.size() >= 1 && data.defaultBranch.size() <= 120 &&
+             data.primaryLanguage is string && data.primaryLanguage.size() <= 80 &&
+             data.stars is int && data.stars >= 0 && data.stars <= 100000000 &&
+             data.sizeKb is int && data.sizeKb >= 0 && data.sizeKb <= 100000000 &&
+             data.verdictCode is string && data.verdictCode in ['CONVERTIBLE', 'PREBUILT_APK', 'NOT_CONVERTIBLE'] &&
+             data.frameworkCode is string && data.frameworkCode.size() >= 1 && data.frameworkCode.size() <= 60 &&
+             data.frameworkLabelAr is string && data.frameworkLabelAr.size() >= 1 && data.frameworkLabelAr.size() <= 200 &&
+             data.summaryAr is string && data.summaryAr.size() >= 1 && data.summaryAr.size() <= 2000 &&
+             data.reasonsAr is list && data.reasonsAr.size() <= 15 &&
+             (data.reasonsAr.size() == 0 || data.reasonsAr[0] is string) &&
+             data.inspectedAt is int && data.inspectedAt >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation Helper: CloudBuildJobRecord
+    function isValidBuildJob(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId.size() <= 128 &&
+             data.sourceRepoFullName is string && data.sourceRepoFullName.size() >= 1 && data.sourceRepoFullName.size() <= 220 &&
+             data.buildRepoOwner is string && data.buildRepoOwner.size() >= 1 && data.buildRepoOwner.size() <= 100 &&
+             data.buildRepoName is string && data.buildRepoName.size() >= 1 && data.buildRepoName.size() <= 120 &&
+             data.branch is string && data.branch.size() >= 1 && data.branch.size() <= 120 &&
+             data.workflowFileName is string && data.workflowFileName.size() >= 1 && data.workflowFileName.size() <= 120 &&
+             data.runId is int && data.runId >= 0 &&
+             data.status is string && data.status.size() >= 1 && data.status.size() <= 40 &&
+             (!('conclusion' in data) || data.conclusion == null || (data.conclusion is string && data.conclusion.size() <= 40)) &&
+             data.htmlUrl is string && data.htmlUrl.size() >= 1 && data.htmlUrl.size() <= 500 &&
+             (!('artifactId' in data) || data.artifactId == null || (data.artifactId is int && data.artifactId >= 0)) &&
+             (!('artifactName' in data) || data.artifactName == null || (data.artifactName is string && data.artifactName.size() <= 200)) &&
+             (!('artifactSizeBytes' in data) || data.artifactSizeBytes == null || (data.artifactSizeBytes is int && data.artifactSizeBytes >= 0)) &&
+             (!('artifactDownloadUrl' in data) || data.artifactDownloadUrl == null || (data.artifactDownloadUrl is string && data.artifactDownloadUrl.size() <= 600)) &&
+             data.frameworkLabelAr is string && data.frameworkLabelAr.size() >= 1 && data.frameworkLabelAr.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user Inspected Repositories History
+    match /users/{userId}/inspected_repos/{repoId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(repoId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(repoId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'owner', 'repoName', 'htmlUrl',
+                         'defaultBranch', 'primaryLanguage', 'stars', 'sizeKb',
+                         'verdictCode', 'frameworkCode', 'frameworkLabelAr',
+                         'summaryAr', 'reasonsAr', 'inspectedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'owner', 'repoName', 'ownerAvatarUrl',
+                         'htmlUrl', 'description', 'defaultBranch', 'primaryLanguage',
+                         'stars', 'sizeKb', 'verdictCode', 'frameworkCode',
+                         'frameworkLabelAr', 'summaryAr', 'reasonsAr',
+                         'inspectedAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInspectedRepo(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(repoId) &&
+                       isValidInspectedRepo(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().fullName == existing().fullName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'ownerAvatarUrl', 'htmlUrl', 'description', 'defaultBranch',
+                         'primaryLanguage', 'stars', 'sizeKb', 'verdictCode',
+                         'frameworkCode', 'frameworkLabelAr', 'summaryAr',
+                         'reasonsAr', 'inspectedAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(repoId);
+    }
+
+    // Per-user GitHub Actions Cloud Build Jobs
+    match /users/{userId}/build_jobs/{jobId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(jobId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(jobId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'sourceRepoFullName', 'buildRepoOwner', 'buildRepoName',
+                         'branch', 'workflowFileName', 'runId', 'status',
+                         'htmlUrl', 'frameworkLabelAr', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'sourceRepoFullName', 'buildRepoOwner', 'buildRepoName',
+                         'branch', 'workflowFileName', 'runId', 'status', 'conclusion',
+                         'htmlUrl', 'artifactId', 'artifactName', 'artifactSizeBytes',
+                         'artifactDownloadUrl', 'frameworkLabelAr', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidBuildJob(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(jobId) &&
+                       isValidBuildJob(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().sourceRepoFullName == existing().sourceRepoFullName &&
+                       incoming().buildRepoOwner == existing().buildRepoOwner &&
+                       incoming().buildRepoName == existing().buildRepoName &&
+                       incoming().branch == existing().branch &&
+                       incoming().workflowFileName == existing().workflowFileName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'runId', 'status', 'conclusion', 'htmlUrl',
+                         'artifactId', 'artifactName', 'artifactSizeBytes',
+                         'artifactDownloadUrl', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(jobId);
+    }
+  }
+}

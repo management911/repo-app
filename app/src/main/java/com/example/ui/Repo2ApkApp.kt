@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,7 +109,12 @@ private val TopLevelDestinations = listOf(
 )
 
 @Composable
-fun Repo2ApkApp(viewModel: MainViewModel) {
+fun Repo2ApkApp(
+    viewModel: MainViewModel,
+    userDisplayName: String = "",
+    userEmail: String = "",
+    onSignOut: () -> Unit = {}
+) {
     val isDarkTheme by viewModel.isDarkTheme.collectAsStateWithLifecycle()
     val urlInput by viewModel.urlInput.collectAsStateWithLifecycle()
     val inspectState by viewModel.inspectState.collectAsStateWithLifecycle()
@@ -125,6 +131,7 @@ fun Repo2ApkApp(viewModel: MainViewModel) {
     val historyFilter by viewModel.historyFilter.collectAsStateWithLifecycle()
     val buildJobs by viewModel.buildJobs.collectAsStateWithLifecycle()
     val refreshingJobId by viewModel.refreshingJobId.collectAsStateWithLifecycle()
+    val cloudSyncError by viewModel.cloudSyncError.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -135,6 +142,14 @@ fun Repo2ApkApp(viewModel: MainViewModel) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: NavRoutes.ROUTE_INSPECTOR
     val activeBuildsCount = buildJobs.count { !it.isFinished }
+
+    LaunchedEffect(cloudSyncError) {
+        val err = cloudSyncError
+        if (!err.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(err)
+            viewModel.clearCloudSyncError()
+        }
+    }
 
     fun showMessage(msg: String) {
         scope.launch {
@@ -374,6 +389,9 @@ fun Repo2ApkApp(viewModel: MainViewModel) {
 
                             composable(NavRoutes.ROUTE_SETTINGS) {
                                 SettingsScreen(
+                                    userDisplayName = userDisplayName,
+                                    userEmail = userEmail,
+                                    onSignOut = onSignOut,
                                     connectedUsername = githubUsername,
                                     hasToken = githubToken.isNotBlank(),
                                     tokenState = tokenState,

@@ -7,6 +7,7 @@ import com.example.data.local.InspectedRepoEntity
 import com.example.data.local.PreferencesRepository
 import com.example.data.local.RepoDao
 import com.example.data.remote.CreateRepoRequestDto
+import com.example.data.remote.FirestoreSyncRepository
 import com.example.data.remote.GitHubApiService
 import com.example.data.remote.GitHubNetworkClient
 import com.example.data.remote.GitHubTreeItemDto
@@ -27,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
@@ -42,7 +44,9 @@ sealed class InspectionStep {
 class RepoInspectorRepository(
     private val dao: RepoDao,
     private val preferences: PreferencesRepository,
-    private val aiPortService: AiAndroidPortService = AiAndroidPortService()
+    private val aiPortService: AiAndroidPortService = AiAndroidPortService(),
+    private val firestoreSync: FirestoreSyncRepository? = null,
+    private val currentUserId: String = ""
 ) {
     @Volatile
     private var cachedToken: String? = null
@@ -61,10 +65,35 @@ class RepoInspectorRepository(
     )
 
     val inspectedHistory: Flow<List<RepoInspectionReport>> =
-        dao.observeInspectedRepos().map { list -> list.map { it.toDomain() } }
+        if (firestoreSync != null && currentUserId.isNotBlank()) {
+            combine(
+                firestoreSync.observeInspectedRepos(currentUserId),
+                dao.observeInspectedRepos().map { list -> list.associateBy { it.fullName.lowercase() } }
+            ) { cloudItems, localMap ->
+                cloudItems.map { cloudReport ->
+                    val cached = localMap[cloudReport.fullName.lowercase()]?.toDomain()
+                    if (cached != null) {
+                        cloudReport.copy(
+                            checks = cached.checks,
+                            releaseApks = cached.releaseApks,
+                            workflowYaml = cached.workflowYaml,
+                            existingWorkflowPath = cached.existingWorkflowPath
+                        )
+                    } else {
+                        cloudReport
+                    }
+                }
+            }
+        } else {
+            dao.observeInspectedRepos().map { list -> list.map { it.toDomain() } }
+        }
 
     val buildJobs: Flow<List<CloudBuildJob>> =
-        dao.observeBuildJobs().map { list -> list.map { it.toDomain() } }
+        if (firestoreSync != null && currentUserId.isNotBlank()) {
+            firestoreSync.observeBuildJobs(currentUserId)
+        } else {
+            dao.observeBuildJobs().map { list -> list.map { it.toDomain() } }
+        }
 
     val githubToken: Flow<String> = preferences.githubToken
     val githubUsername: Flow<String> = preferences.githubUsername
@@ -156,6 +185,7 @@ class RepoInspectorRepository(
             )
 
             dao.upsertInspectedRepo(report.toEntity())
+            firestoreSync?.upsertInspectedRepo(report)
             Result.success(report)
         } catch (e: IOException) {
             Result.failure(IOException("تعذر الاتصال بخوادم GitHub. تحقق من الإنترنت وحاول مرة أخرى."))
@@ -428,7 +458,9 @@ class RepoInspectorRepository(
                 frameworkLabelAr = "تطبيق أندرويد مولّد بالذكاء الاصطناعي (Compose)"
             )
             val insertedId = dao.insertBuildJob(entity)
-            Result.success(entity.copy(id = insertedId).toDomain())
+            val savedJob = entity.copy(id = insertedId).toDomain()
+            firestoreSync?.upsertBuildJob(savedJob)
+            Result.success(savedJob)
         } catch (e: IOException) {
             Result.failure(IOException("انقطع الاتصال بخوادم GitHub أثناء رفع وبناء المشروع."))
         } catch (e: Exception) {
@@ -579,7 +611,9 @@ class RepoInspectorRepository(
                 frameworkLabelAr = report.frameworkLabelAr
             )
             val insertedId = dao.insertBuildJob(entity)
-            Result.success(entity.copy(id = insertedId).toDomain())
+            val savedJob = entity.copy(id = insertedId).toDomain()
+            firestoreSync?.upsertBuildJob(savedJob)
+            Result.success(savedJob)
         } catch (e: IOException) {
             Result.failure(IOException("انقطع الاتصال بخوادم GitHub أثناء إعداد البناء."))
         } catch (e: Exception) {
@@ -652,7 +686,9 @@ class RepoInspectorRepository(
                 updatedAt = System.currentTimeMillis()
             )
             dao.updateBuildJob(updatedEntity)
-            Result.success(updatedEntity.toDomain())
+            val updatedJob = updatedEntity.toDomain()
+            firestoreSync?.upsertBuildJob(updatedJob)
+            Result.success(updatedJob)
         } catch (e: IOException) {
             Result.failure(IOException("تعذر تحديث حالة البناء. تحقق من الإنترنت."))
         } catch (e: Exception) {
@@ -660,16 +696,23 @@ class RepoInspectorRepository(
         }
     }
 
-    suspend fun deleteHistoryItem(fullName: String) {
+    suspend fun deleteHistoryItem(fullName: String): Result<Unit> {
         dao.deleteInspectedRepo(fullName)
+        return firestoreSync?.deleteInspectedRepo(fullName) ?: Result.success(Unit)
     }
 
-    suspend fun clearHistory() {
+    suspend fun clearHistory(): Result<Unit> {
         dao.clearAllInspectedRepos()
+        return firestoreSync?.clearAllInspectedRepos() ?: Result.success(Unit)
     }
 
-    suspend fun deleteBuildJob(id: Long) {
+    suspend fun deleteBuildJob(id: Long, job: CloudBuildJob? = null): Result<Unit> {
         dao.deleteBuildJob(id)
+        return if (job != null && firestoreSync != null) {
+            firestoreSync.deleteBuildJob(job)
+        } else {
+            Result.success(Unit)
+        }
     }
 
     private suspend fun fetchRepositoryTreeOrRootFallback(
