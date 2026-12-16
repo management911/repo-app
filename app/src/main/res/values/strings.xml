@@ -1,0 +1,127 @@
+<resources>
+    <string name="app_name">Repo2APK</string>
+    <string name="app_tagline">فاحص ومحول مستودعات GitHub إلى Android APK</string>
+
+    <!-- Navigation -->
+    <string name="nav_inspector">الفاحص</string>
+    <string name="nav_builds">البناء</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- Inspector Screen -->
+    <string name="inspector_hero_title">فحص وتحويل مستودعات GitHub</string>
+    <string name="inspector_hero_subtitle">ألصق رابط أي مستودع للتحقق الفوري من قابليته للتحويل إلى ملف APK وبنائه سحابياً أو تحميل إصداراته.</string>
+    <string name="repo_url_label">رابط مستودع GitHub</string>
+    <string name="repo_url_placeholder">https://github.com/owner/repository</string>
+    <string name="action_paste">لصق</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_inspect">فحص المشروع الآن</string>
+    <string name="action_re_inspect">إعادة الفحص</string>
+    <string name="quick_examples_title">أمثلة حقيقية للتجربة الفورية</string>
+    <string name="scanning_step_repo">جاري الاتصال بـ GitHub وجلب بيانات المستودع…</string>
+    <string name="scanning_step_tree">جاري فحص شجرة الملفات والبحث عن بنية Android…</string>
+    <string name="scanning_step_releases">جاري البحث عن ملفات APK جاهزة وسير عمل البناء…</string>
+
+    <!-- Verdicts -->
+    <string name="verdict_convertible_title">يمكن تحويله إلى APK</string>
+    <string name="verdict_web_title">مشروع ويب (يحتاج تغليف WebView / Capacitor)</string>
+    <string name="verdict_not_convertible_title">لا يمكن تحويله إلى APK</string>
+
+    <!-- Diagnostics & Actions -->
+    <string name="section_diagnostics">نتائج الفحص التقني</string>
+    <string name="section_reasons">الخلاصة والتفسير</string>
+    <string name="section_ready_apks">ملفات APK جاهزة للتحميل</string>
+    <string name="section_cloud_build">البناء السحابي عبر GitHub Actions</string>
+    <string name="section_workflow_yaml">ملف بناء GitHub Actions الجاهز</string>
+    <string name="action_download_apk">تحميل APK</string>
+    <string name="action_start_cloud_build">ابدأ بناء APK سحابياً الآن</string>
+    <string name="action_connect_github">ربط حساب GitHub للبناء السحابي</string>
+    <string name="action_copy_yaml">نسخ ملف YAML</string>
+    <string name="action_share_yaml">مشاركة YAML</string>
+    <string name="action_open_github">فتح على GitHub</string>
+    <string name="yaml_copied_toast">تم نسخ ملف البناء YAML إلى الحافظة</string>
+    <string name="download_started_toast">بدأ التحميل في مجلد التنزيلات</string>
+    <string name="cloud_build_no_token_hint">لبناء ملف APK تلقائياً في السحابة، اربط مفتاح GitHub Personal Access Token من الإعدادات، أو انسخ ملف البناء الجاهز أدناه وأضفه لمستودعك.</string>
+    <string name="cloud_build_with_token_hint">سيقوم التطبيق بعمل Fork للمستودع على حسابك وإضافة سير عمل البناء وتشغيل GitHub Actions لبناء ملف APK حقيقي قابل للتحميل.</string>
+
+    <!-- Builds Screen -->
+    <string name="builds_title">عمليات البناء السحابي</string>
+    <string name="builds_subtitle">تتبع حالة بناء ملفات APK عبر GitHub Actions وتحميل الحزم الجاهزة</string>
+    <string name="builds_empty_title">لا توجد عمليات بناء بعد</string>
+    <string name="builds_empty_subtitle">افحص مشروع Android قابل للتحويل وابدأ بناءه سحابياً عبر GitHub Actions لمتابعته هنا.</string>
+    <string name="action_refresh_status">تحديث الحالة</string>
+    <string name="action_download_artifact">تحميل حزمة APK</string>
+    <string name="action_view_run">عرض السجل على GitHub</string>
+    <string name="build_status_queued">في الانتظار</string>
+    <string name="build_status_in_progress">قيد البناء…</string>
+    <string name="build_status_success">اكتمل البناء بنجاح</string>
+    <string name="build_status_failure">فشل البناء</string>
+    <string name="build_status_cancelled">تم الإلغاء</string>
+
+    <!-- History Screen -->
+    <string name="history_title">سجل الفحوصات</string>
+    <string name="history_empty_title">سجل الفحوصات فارغ</string>
+    <string name="history_empty_subtitle">كل مستودع تقوم بفحصه يتم حفظ تقريره هنا للرجوع السريع إليه.</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_convertible">قابل للتحويل</string>
+    <string name="filter_web">مشاريع ويب</string>
+    <string name="filter_not_convertible">غير قابل</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">الإعدادات وربط GitHub</string>
+    <string name="settings_github_card_title">مفتاح GitHub Personal Access Token</string>
+    <string name="settings_github_card_desc">اختياري للفحص العام، ومطلوب لرفع حد الطلبات إلى 5000/ساعة وتشغيل البناء السحابي التلقائي لملفات APK عبر GitHub Actions.</string>
+    <string name="settings_token_label">رمز الوصول (PAT)</string>
+    <string name="settings_token_placeholder">ghp_xxxxxxxxxxxxxxxxxxxx</string>
+    <string name="action_verify_save_token">تحقق وحفظ الرمز</string>
+    <string name="action_remove_token">إزالة الرمز</string>
+    <string name="action_create_token_github">إنشاء رمز جديد على GitHub</string>
+    <string name="settings_connected_as">متصل بحساب: %1$s</string>
+    <string name="settings_token_scopes_guide">الصلاحيات المطلوبة عند إنشاء الرمز الكلاسيكي: repo و workflow.</string>
+    <string name="settings_appearance_title">المظهر</string>
+    <string name="settings_dark_mode">الوضع الداكن</string>
+    <string name="settings_storage_title">البيانات المحلية</string>
+    <string name="action_clear_history">مسح سجل الفحوصات</string>
+    <string name="history_cleared_toast">تم مسح سجل الفحوصات</string>
+
+    <!-- Errors & Validation -->
+    <string name="error_invalid_url">يرجى إدخال رابط مستودع GitHub صحيح مثل: https://github.com/owner/repo</string>
+    <string name="error_repo_not_found">المستودع غير موجود أو خاص (يمكنك ربط رمز GitHub للوصول للمستودعات الخاصة).</string>
+    <string name="error_rate_limit">تم تجاوز حد طلبات GitHub العام. أضف رمز GitHub في الإعدادات للمتابعة بدون قيود.</string>
+    <string name="error_network">تعذر الاتصال بخوادم GitHub. تحقق من اتصالك بالإنترنت وحاول مجدداً.</string>
+    <string name="error_generic">حدث خطأ غير متوقع: %1$s</string>
+
+    <!-- AI Cross-Platform Android Porting -->
+    <string name="ai_port_card_title">إنشاء تطبيق أندرويد مماثل (حتى لمشاريع الويب والأنظمة الأخرى)</string>
+    <string name="ai_port_card_desc">يقرأ التطبيق ملفات الكود وREADME في المستودع لفهم الفكرة الأساسية، ثم يُنشئ مشروع أندرويد أصلي بـ Jetpack Compose جاهز للبناء إلى ملف تثبيت APK.</string>
+    <string name="action_generate_android_port">اقرأ الكود وأنشئ تطبيق أندرويد مماثل</string>
+    <string name="action_regenerate_android_port">إعادة التوليد</string>
+    <string name="ai_port_concept_title">فكرة المشروع المكتشفة</string>
+    <string name="ai_port_features_title">الميزات المعاد بناؤها لأندرويد</string>
+    <string name="ai_port_analyzed_files">الملفات المقروءة من المستودع</string>
+    <string name="ai_port_generated_files_title">ملفات مشروع أندرويد المولّد</string>
+    <string name="action_copy_selected_file">نسخ الملف</string>
+    <string name="action_share_generated_project">مشاركة المشروع</string>
+    <string name="action_build_generated_apk">رفع وبناء ملف APK سحابياً الآن</string>
+    <string name="action_connect_github_for_apk">ربط GitHub لإنتاج ملف تثبيت APK</string>
+    <string name="file_copied_toast">تم نسخ محتوى الملف إلى الحافظة</string>
+
+    <!-- Direct Code / File Picker Mode -->
+    <string name="mode_github_repo">رابط GitHub</string>
+    <string name="mode_direct_code">كود أو ملف مباشر</string>
+    <string name="direct_code_title_label">اسم المشروع (اختياري)</string>
+    <string name="direct_code_title_placeholder">مثال: حاسبة متقدمة أو أداة مهام</string>
+    <string name="direct_code_input_label">ألصق أي كود بأي لغة برمجة</string>
+    <string name="direct_code_input_placeholder">Python / JS / HTML / Swift / C++ / PHP / Bash…</string>
+    <string name="action_pick_code_file">اختيار ملف كود من الجهاز</string>
+    <string name="direct_code_selected_file">الملف المختار: %1$s</string>
+    <string name="direct_code_file_loaded_toast">تمت قراءة الملف بنجاح</string>
+    <string name="direct_code_file_error_toast">تعذر قراءة الملف كنص برمجي (تأكد أنه ملف نصي وليس ثنائياً)</string>
+
+    <!-- Accessibility -->
+    <string name="cd_hero_art">رسم توضيحي لتحويل الكود إلى حزمة أندرويد</string>
+    <string name="cd_empty_art">رسم توضيحي لسجل فارغ</string>
+    <string name="cd_repo_avatar">صورة مالك المستودع</string>
+    <string name="cd_delete_item">حذف العنصر</string>
+    <string name="cd_toggle_token_visibility">إظهار أو إخفاء الرمز</string>
+</resources>

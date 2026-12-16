@@ -1,0 +1,6 @@
+{
+  "name": "Repo2APK",
+  "description": "فحص مستودعات GitHub والتحقق من إمكانية تحويلها إلى تطبيق Android APK مع دعم التحميل من الإصدارات والبناء السحابي عبر GitHub Actions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
