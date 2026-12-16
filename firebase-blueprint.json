@@ -2,36 +2,36 @@
   "entities": {
     "InspectedRepoRecord": {
       "title": "InspectedRepoRecord",
-      "description": "Cloud-synced GitHub repository inspection report owned by an authenticated user.",
+      "description": "A GitHub repository inspection report synced for an authenticated user.",
       "type": "object",
       "properties": {
         "userId": {
           "type": "string",
-          "description": "Authenticated Firebase user UID owning this record."
+          "description": "Owner Firebase Auth UID matching the parent userId path wildcard."
         },
         "fullName": {
           "type": "string",
-          "description": "GitHub owner/repo full name."
+          "description": "GitHub owner/repo identifier (immutable after creation)."
         },
         "owner": {
           "type": "string",
-          "description": "Repository owner username."
+          "description": "GitHub repository owner login."
         },
         "repoName": {
           "type": "string",
-          "description": "Repository name."
+          "description": "GitHub repository name."
         },
         "ownerAvatarUrl": {
           "type": "string",
-          "description": "Owner avatar HTTPS URL."
+          "description": "Optional owner avatar URL."
         },
         "htmlUrl": {
           "type": "string",
-          "description": "GitHub repository HTTPS URL."
+          "description": "Canonical GitHub repository web URL."
         },
         "description": {
           "type": "string",
-          "description": "Repository description."
+          "description": "Optional repository description."
         },
         "defaultBranch": {
           "type": "string",
@@ -39,11 +39,11 @@
         },
         "primaryLanguage": {
           "type": "string",
-          "description": "Detected primary language."
+          "description": "Detected primary programming language."
         },
         "stars": {
           "type": "integer",
-          "description": "GitHub stargazer count."
+          "description": "Stargazers count."
         },
         "sizeKb": {
           "type": "integer",
@@ -51,12 +51,12 @@
         },
         "verdictCode": {
           "type": "string",
-          "enum": ["CONVERTIBLE", "PREBUILT_APK", "NOT_CONVERTIBLE"],
-          "description": "Conversion verdict code."
+          "enum": ["CONVERTIBLE", "WEB_WRAPPABLE", "NOT_CONVERTIBLE"],
+          "description": "APK conversion feasibility verdict."
         },
         "frameworkCode": {
           "type": "string",
-          "description": "Detected project framework code."
+          "description": "Detected framework code."
         },
         "frameworkLabelAr": {
           "type": "string",
@@ -64,25 +64,25 @@
         },
         "summaryAr": {
           "type": "string",
-          "description": "Arabic verdict summary."
+          "description": "Arabic summary of the inspection report."
         },
         "reasonsAr": {
           "type": "array",
-          "description": "Bounded list of Arabic verdict reason strings."
+          "description": "Bounded list of Arabic reasoning items (max 15)."
         },
         "inspectedAt": {
           "type": "integer",
-          "description": "Epoch milliseconds of latest inspection."
+          "description": "Client inspection epoch milliseconds."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp (FieldValue.serverTimestamp()) when first created."
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp (FieldValue.serverTimestamp()) when last updated."
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
         }
       },
       "required": [
@@ -107,32 +107,32 @@
     },
     "CloudBuildJobRecord": {
       "title": "CloudBuildJobRecord",
-      "description": "Cloud-synced GitHub Actions APK build job tracked for an authenticated user.",
+      "description": "A cloud GitHub Actions APK build job tracked for an authenticated user.",
       "type": "object",
       "properties": {
         "userId": {
           "type": "string",
-          "description": "Authenticated Firebase user UID owning this build job."
+          "description": "Owner Firebase Auth UID matching the parent userId path wildcard."
         },
         "sourceRepoFullName": {
           "type": "string",
-          "description": "Source repository or generated app label."
+          "description": "Source repository name or generated port label (immutable after creation)."
         },
         "buildRepoOwner": {
           "type": "string",
-          "description": "GitHub owner hosting the workflow run."
+          "description": "Owner of the repository running GitHub Actions."
         },
         "buildRepoName": {
           "type": "string",
-          "description": "GitHub repository hosting the workflow run."
+          "description": "Name of the repository running GitHub Actions."
         },
         "branch": {
           "type": "string",
-          "description": "Git branch targeted by the workflow."
+          "description": "Branch targeted by the workflow."
         },
         "workflowFileName": {
           "type": "string",
-          "description": "Workflow YAML filename."
+          "description": "Workflow file name executed."
         },
         "runId": {
           "type": "integer",
@@ -140,45 +140,45 @@
         },
         "status": {
           "type": "string",
-          "description": "Workflow run status (queued, in_progress, completed)."
+          "description": "Current workflow status (e.g., queued, in_progress, completed)."
         },
         "conclusion": {
           "type": "string",
-          "description": "Optional workflow conclusion (success, failure, cancelled)."
+          "description": "Optional workflow conclusion (e.g., success, failure, cancelled)."
         },
         "htmlUrl": {
           "type": "string",
-          "description": "GitHub Actions run HTTPS URL."
+          "description": "GitHub Actions run web URL."
         },
         "artifactId": {
           "type": "integer",
-          "description": "Optional GitHub Actions artifact ID."
+          "description": "Optional APK artifact ID."
         },
         "artifactName": {
           "type": "string",
-          "description": "Optional artifact name."
+          "description": "Optional APK artifact name."
         },
         "artifactSizeBytes": {
           "type": "integer",
-          "description": "Optional artifact size in bytes."
+          "description": "Optional APK artifact size in bytes."
         },
         "artifactDownloadUrl": {
           "type": "string",
-          "description": "Optional artifact archive download URL."
+          "description": "Optional APK artifact download URL."
         },
         "frameworkLabelAr": {
           "type": "string",
-          "description": "Arabic framework label."
+          "description": "Arabic label describing the built Android framework."
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp (FieldValue.serverTimestamp()) when last updated."
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
         }
       },
       "required": [
@@ -202,13 +202,13 @@
       "schema": {
         "$ref": "#/entities/InspectedRepoRecord"
       },
-      "description": "Per-user inspected GitHub repository history synced across devices."
+      "description": "Per-user synced history of inspected GitHub repositories."
     },
     "/users/{userId}/build_jobs/{jobId}": {
       "schema": {
         "$ref": "#/entities/CloudBuildJobRecord"
       },
-      "description": "Per-user GitHub Actions cloud APK build jobs synced across devices."
+      "description": "Per-user synced list of GitHub Actions APK cloud build jobs."
     }
   }
 }

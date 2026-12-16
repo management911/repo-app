@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,11 +54,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -79,6 +80,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
@@ -87,7 +89,6 @@ import kotlinx.coroutines.withContext
 
 private const val AUTH_TAG = "Auth"
 
-// Unwrap ContextWrapper (e.g., Compose AlertDialog / ModalBottomSheet ContextThemeWrapper) to host Activity
 private tailrec fun Context?.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
@@ -224,23 +225,36 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    var isAutoChecking by remember { mutableStateOf(true) }
+    var isAutoChecking by remember { mutableStateOf(false) }
     var isSigningIn by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        attemptAutoSignIn(
-            context = context,
-            credentialManager = credentialManager,
-            onAuthSuccess = {
-                isAutoChecking = false
-                onAuthSuccess()
-            },
-            onUnauthenticated = {
-                isAutoChecking = false
-            },
-            scope = scope
-        )
+        // Allow initial MainActivity surface sync and first frame to commit before Credential Manager IPC
+        withFrameNanos { }
+        delay(300L)
+        if (!isSigningIn && Firebase.auth.currentUser == null) {
+            isAutoChecking = true
+            attemptAutoSignIn(
+                context = context,
+                credentialManager = credentialManager,
+                onAuthSuccess = {
+                    isAutoChecking = false
+                    onAuthSuccess()
+                },
+                onUnauthenticated = {
+                    isAutoChecking = false
+                },
+                scope = scope
+            )
+        }
+    }
+
+    val heroImageRequest = remember(context) {
+        ImageRequest.Builder(context)
+            .data(R.drawable.img_forge_hero_1797384252445)
+            .crossfade(true)
+            .build()
     }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -261,14 +275,15 @@ fun AuthScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_forge_hero_1797384252445),
+                    AsyncImage(
+                        model = heroImageRequest,
                         contentDescription = stringResource(R.string.cd_hero_art),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(170.dp)
                             .clip(RoundedCornerShape(20.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                     )
 
                     Text(

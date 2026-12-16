@@ -16,7 +16,7 @@ const [emulatorHost, emulatorPortStr] = (
 ).split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
-function validRepoPayload(uid, createdAt, updatedAt) {
+function validInspectedRepoPayload(uid, timestamp = new Date(Date.now() - 2000)) {
   return {
     userId: uid,
     fullName: "android/nowinandroid",
@@ -27,33 +27,33 @@ function validRepoPayload(uid, createdAt, updatedAt) {
     description: "A fully functional Android app built with Kotlin and Jetpack Compose.",
     defaultBranch: "main",
     primaryLanguage: "Kotlin",
-    stars: 18500,
-    sizeKb: 24000,
+    stars: 17500,
+    sizeKb: 4200,
     verdictCode: "CONVERTIBLE",
     frameworkCode: "ANDROID_GRADLE",
-    frameworkLabelAr: "تطبيق أندرويد أصلي (Kotlin / Gradle)",
-    summaryAr: "المشروع قابل للتحويل مباشرة إلى ملف APK.",
-    reasonsAr: ["تم العثور على إعدادات Android Gradle"],
+    frameworkLabelAr: "Android Gradle (Kotlin)",
+    summaryAr: "مشروع أندرويد جاهز للتحويل والبناء إلى ملف APK.",
+    reasonsAr: ["تم العثور على build.gradle.kts", "يحتوي على AndroidManifest.xml"],
     inspectedAt: Date.now() - 2000,
-    createdAt,
-    updatedAt,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
 }
 
-function validBuildJobPayload(uid, createdAt, updatedAt) {
+function validBuildJobPayload(uid, timestamp = new Date(Date.now() - 2000)) {
   return {
     userId: uid,
     sourceRepoFullName: "android/nowinandroid",
-    buildRepoOwner: "alice",
+    buildRepoOwner: "alice-gh",
     buildRepoName: "nowinandroid",
     branch: "main",
     workflowFileName: "repo2apk-build.yml",
-    runId: 10042,
+    runId: 987654321,
     status: "queued",
-    htmlUrl: "https://github.com/alice/nowinandroid/actions/runs/10042",
-    frameworkLabelAr: "تطبيق أندرويد أصلي (Kotlin / Gradle)",
-    createdAt,
-    updatedAt,
+    htmlUrl: "https://github.com/alice-gh/nowinandroid/actions/runs/987654321",
+    frameworkLabelAr: "Android Gradle (Kotlin)",
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
 }
 
@@ -83,8 +83,6 @@ beforeEach(async () => {
 
 test("Unauthenticated user cannot read or write inspected_repos or build_jobs", async () => {
   const unauthDb = testEnv.unauthenticatedContext().firestore();
-  const now = new Date(Date.now() - 1000);
-
   await assertFails(
     unauthDb.collection("users").doc(ALICE_UID).collection("inspected_repos").get()
   );
@@ -93,8 +91,8 @@ test("Unauthenticated user cannot read or write inspected_repos or build_jobs", 
       .collection("users")
       .doc(ALICE_UID)
       .collection("inspected_repos")
-      .doc("android_nowinandroid")
-      .set(validRepoPayload(ALICE_UID, now, now))
+      .doc("android_nowinandroid_1")
+      .set(validInspectedRepoPayload(ALICE_UID))
   );
   await assertFails(
     unauthDb.collection("users").doc(ALICE_UID).collection("build_jobs").get()
@@ -105,170 +103,144 @@ test("Unauthenticated user cannot read or write inspected_repos or build_jobs", 
       .doc(ALICE_UID)
       .collection("build_jobs")
       .doc("job_1")
-      .set(validBuildJobPayload(ALICE_UID, now, now))
+      .set(validBuildJobPayload(ALICE_UID))
   );
 });
 
 test("Owner can create, list, get, update, and delete inspected_repos", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const created = new Date(Date.now() - 10000);
-  const updated = new Date(Date.now() - 1000);
-  const docRef = aliceDb
-    .collection("users")
-    .doc(ALICE_UID)
-    .collection("inspected_repos")
-    .doc("android_nowinandroid");
+  const repoCol = aliceDb.collection("users").doc(ALICE_UID).collection("inspected_repos");
+  const repoRef = repoCol.doc("android_nowinandroid_abc123");
 
-  await assertSucceeds(docRef.set(validRepoPayload(ALICE_UID, created, created)));
-  await assertSucceeds(docRef.get());
+  // Empty collection list succeeds without undefined existing() evaluation
+  await assertSucceeds(repoCol.get());
+
+  // Valid create mirrors Kotlin upsertInspectedRepo (no @DocumentId `id` field)
+  await assertSucceeds(repoRef.set(validInspectedRepoPayload(ALICE_UID)));
+  await assertSucceeds(repoRef.get());
+  await assertSucceeds(repoCol.get());
+
+  // Verify WEB_WRAPPABLE (e.g., excalidraw/excalidraw) and NOT_CONVERTIBLE verdicts succeed
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("inspected_repos").get()
+    repoCol.doc("excalidraw_excalidraw_5rzf0x").set({
+      ...validInspectedRepoPayload(ALICE_UID),
+      fullName: "excalidraw/excalidraw",
+      owner: "excalidraw",
+      repoName: "excalidraw",
+      verdictCode: "WEB_WRAPPABLE",
+      frameworkCode: "WEB_FRONTEND",
+    })
   );
-
   await assertSucceeds(
-    docRef.update({
-      stars: 18550,
-      summaryAr: "تحديث ملخص الفحص",
-      inspectedAt: Date.now() - 500,
-      updatedAt: updated,
+    repoCol.doc("pallets_flask_xyz123").set({
+      ...validInspectedRepoPayload(ALICE_UID),
+      fullName: "pallets/flask",
+      owner: "pallets",
+      repoName: "flask",
+      verdictCode: "NOT_CONVERTIBLE",
+      frameworkCode: "PYTHON",
     })
   );
 
-  // Reject immutable createdAt or fullName modification
+  // Valid partial update preserves immutable fields
+  await assertSucceeds(
+    repoRef.update({
+      stars: 18000,
+      summaryAr: "تقرير محدث لمشروع أندرويد جاهز للبناء.",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Reject mutating immutable createdAt or fullName
   await assertFails(
-    docRef.update({
-      createdAt: updated,
-      updatedAt: updated,
+    repoRef.update({
+      createdAt: new Date(Date.now() - 100),
+      updatedAt: new Date(Date.now() - 100),
     })
   );
   await assertFails(
-    docRef.update({
+    repoRef.update({
       fullName: "other/repo",
-      updatedAt: updated,
+      updatedAt: new Date(Date.now() - 100),
     })
   );
 
-  // Reject shadow/ghost field or @DocumentId 'id' field
+  // Reject ghost field / @DocumentId `id` field on create
   await assertFails(
-    aliceDb
-      .collection("users")
-      .doc(ALICE_UID)
-      .collection("inspected_repos")
-      .doc("android_shadow")
-      .set({
-        ...validRepoPayload(ALICE_UID, created, created),
-        id: "android_shadow",
-      })
+    repoCol.doc("ghost_repo_1").set({
+      ...validInspectedRepoPayload(ALICE_UID),
+      id: "ghost_repo_1",
+    })
   );
 
   // Reject future timestamp
   await assertFails(
-    aliceDb
-      .collection("users")
-      .doc(ALICE_UID)
-      .collection("inspected_repos")
-      .doc("android_future")
-      .set(
-        validRepoPayload(
-          ALICE_UID,
-          new Date(Date.now() + 60000),
-          new Date(Date.now() + 60000)
-        )
-      )
+    repoCol.doc("future_repo_1").set(
+      validInspectedRepoPayload(ALICE_UID, new Date(Date.now() + 60000))
+    )
   );
 
-  await assertSucceeds(docRef.delete());
+  // Delete succeeds
+  await assertSucceeds(repoRef.delete());
 });
 
 test("Owner can create, list, update status/artifact, and delete build_jobs", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const created = new Date(Date.now() - 10000);
-  const updated = new Date(Date.now() - 1000);
-  const docRef = aliceDb
-    .collection("users")
-    .doc(ALICE_UID)
-    .collection("build_jobs")
-    .doc("job_10042");
+  const jobsCol = aliceDb.collection("users").doc(ALICE_UID).collection("build_jobs");
+  const jobRef = jobsCol.doc("job_alice_gh_nowinandroid_987654321");
 
-  await assertSucceeds(docRef.set(validBuildJobPayload(ALICE_UID, created, created)));
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("build_jobs").get()
-  );
+  await assertSucceeds(jobsCol.get());
+  await assertSucceeds(jobRef.set(validBuildJobPayload(ALICE_UID)));
+  await assertSucceeds(jobsCol.get());
 
-  // Mirror Kotlin partial update on status refresh
+  // Partial update mirroring Kotlin refreshBuildJob
   await assertSucceeds(
-    docRef.update({
-      runId: 10042,
+    jobRef.update({
       status: "completed",
       conclusion: "success",
-      htmlUrl: "https://github.com/alice/nowinandroid/actions/runs/10042",
-      artifactId: 991,
-      artifactName: "app-debug-apk",
-      artifactSizeBytes: 12456789,
-      artifactDownloadUrl:
-        "https://api.github.com/repos/alice/nowinandroid/actions/artifacts/991/zip",
-      updatedAt: updated,
+      artifactId: 554433,
+      artifactName: "app-release-apk",
+      artifactSizeBytes: 14500000,
+      artifactDownloadUrl: "https://api.github.com/repos/alice-gh/nowinandroid/actions/artifacts/554433/zip",
+      updatedAt: new Date(Date.now() - 500),
     })
   );
 
-  // Reject modifying immutable sourceRepoFullName
+  // Reject mutating immutable sourceRepoFullName
   await assertFails(
-    docRef.update({
+    jobRef.update({
       sourceRepoFullName: "tampered/repo",
-      updatedAt: updated,
+      updatedAt: new Date(Date.now() - 200),
     })
   );
 
-  await assertSucceeds(docRef.delete());
+  await assertSucceeds(jobRef.delete());
 });
 
 test("Cross-user isolation: Alice cannot read, list, write, or delete Bob's data", async () => {
-  const created = new Date(Date.now() - 10000);
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    const db = context.firestore();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
     await db
       .collection("users")
       .doc(BOB_UID)
       .collection("inspected_repos")
-      .doc("bob_repo")
-      .set(validRepoPayload(BOB_UID, created, created));
+      .doc("bob_repo_1")
+      .set(validInspectedRepoPayload(BOB_UID));
     await db
       .collection("users")
       .doc(BOB_UID)
       .collection("build_jobs")
-      .doc("bob_job")
-      .set(validBuildJobPayload(BOB_UID, created, created));
+      .doc("bob_job_1")
+      .set(validBuildJobPayload(BOB_UID));
   });
 
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  await assertFails(
-    aliceDb.collection("users").doc(BOB_UID).collection("inspected_repos").get()
-  );
-  await assertFails(
-    aliceDb
-      .collection("users")
-      .doc(BOB_UID)
-      .collection("inspected_repos")
-      .doc("bob_repo")
-      .get()
-  );
-  await assertFails(
-    aliceDb
-      .collection("users")
-      .doc(BOB_UID)
-      .collection("inspected_repos")
-      .doc("bob_repo")
-      .delete()
-  );
-  await assertFails(
-    aliceDb.collection("users").doc(BOB_UID).collection("build_jobs").get()
-  );
-  await assertFails(
-    aliceDb
-      .collection("users")
-      .doc(BOB_UID)
-      .collection("build_jobs")
-      .doc("bob_job")
-      .update({ status: "completed", updatedAt: new Date(Date.now() - 500) })
-  );
+  const bobRepos = aliceDb.collection("users").doc(BOB_UID).collection("inspected_repos");
+  const bobJobs = aliceDb.collection("users").doc(BOB_UID).collection("build_jobs");
+
+  await assertFails(bobRepos.get());
+  await assertFails(bobRepos.doc("bob_repo_1").get());
+  await assertFails(bobRepos.doc("bob_repo_1").delete());
+  await assertFails(bobJobs.get());
+  await assertFails(bobJobs.doc("bob_job_1").update({ status: "cancelled" }));
 });

@@ -51,18 +51,26 @@ class RepoInspectorRepository(
     @Volatile
     private var cachedToken: String? = null
 
-    private val api: GitHubApiService = GitHubNetworkClient.createApiService { cachedToken }
+    private val api: GitHubApiService by lazy {
+        GitHubNetworkClient.createApiService { cachedToken }
+    }
 
-    private val moshi = GitHubNetworkClient.moshi
-    private val stringListAdapter = moshi.adapter<List<String>>(
-        Types.newParameterizedType(List::class.java, String::class.java)
-    )
-    private val checksAdapter = moshi.adapter<List<DiagnosticCheck>>(
-        Types.newParameterizedType(List::class.java, DiagnosticCheck::class.java)
-    )
-    private val releasesAdapter = moshi.adapter<List<ReleaseApkAsset>>(
-        Types.newParameterizedType(List::class.java, ReleaseApkAsset::class.java)
-    )
+    private val moshi by lazy { GitHubNetworkClient.moshi }
+    private val stringListAdapter by lazy {
+        moshi.adapter<List<String>>(
+            Types.newParameterizedType(List::class.java, String::class.java)
+        )
+    }
+    private val checksAdapter by lazy {
+        moshi.adapter<List<DiagnosticCheck>>(
+            Types.newParameterizedType(List::class.java, DiagnosticCheck::class.java)
+        )
+    }
+    private val releasesAdapter by lazy {
+        moshi.adapter<List<ReleaseApkAsset>>(
+            Types.newParameterizedType(List::class.java, ReleaseApkAsset::class.java)
+        )
+    }
 
     val inspectedHistory: Flow<List<RepoInspectionReport>> =
         if (firestoreSync != null && currentUserId.isNotBlank()) {
